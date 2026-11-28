@@ -1,8 +1,8 @@
 // Smriti phone app: keeps the opening screen and icons on the phone so the app starts instantly.
 // Notes themselves always come live from Google (nothing private is stored here).
-const CACHE = 'smriti-shell-v2';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icons/smriti-192.png', './icons/smriti-512.png',
-  './icons/smriti-maskable-192.png', './icons/smriti-maskable-512.png', './icons/smriti-180.png'];
+const CACHE = 'smriti-shell-v3';
+const FILES = ['./', './index.html', './manifest.webmanifest', './smriti-192.png', './smriti-512.png',
+  './smriti-maskable-192.png', './smriti-maskable-512.png', './smriti-180.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

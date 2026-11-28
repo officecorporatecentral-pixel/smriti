@@ -10,9 +10,9 @@
   "background_color": "#ffffff",
   "theme_color": "#f37c1d",
   "icons": [
-    { "src": "icons/smriti-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/smriti-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/smriti-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "icons/smriti-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "smriti-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "smriti-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "smriti-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "smriti-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
