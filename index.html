@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f37c1d">
+<meta name="description" content="Smriti — your own notebook. Tabs in groups, files on points, saved in your Google Drive.">
+<title>Smriti</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/smriti-192.png">
+<link rel="apple-touch-icon" href="icons/smriti-180.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #fff; font-family: "Segoe UI", Roboto, "Noto Sans Devanagari", Arial, sans-serif; color: #24272b; }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+  #splash { position: fixed; inset: 0; display: grid; place-items: center; background: #fff; z-index: 2; transition: opacity .3s; }
+  #splash img { width: 96px; height: 96px; display: block; margin: 0 auto 14px; }
+  #splash .t { text-align: center; color: #5d636b; font-size: 15px; }
+  .bar { position: fixed; left: 12px; right: 12px; z-index: 3; background: #24272b; color: #fff; border-radius: 14px;
+    padding: 14px 16px; font-size: 14.5px; line-height: 1.45; display: none; box-shadow: 0 8px 30px rgba(0,0,0,.25); max-width: 560px; margin: 0 auto; }
+  #help { bottom: 16px; }
+  #installBar { top: 12px; }
+  .bar b { color: #ffcf9e; }
+  .bar ol { margin: 6px 0 0; padding-left: 20px; }
+  .bar .row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .bar button { border: 0; border-radius: 9px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+  .bar .pri { background: #f37c1d; color: #fff; }
+  .bar .sec { background: #3a3f46; color: #fff; }
+</style>
+</head>
+<body>
+<div id="splash"><div><img src="icons/smriti-192.png" alt="Smriti"><div class="t">Opening Smriti…</div></div></div>
+<iframe id="app" title="Smriti" allow="microphone; camera; clipboard-read; clipboard-write; fullscreen"></iframe>
+
+<div class="bar" id="installBar">
+  <div><b>Install Smriti</b> on this device — it gets its own icon and opens like an app.</div>
+  <div class="row"><button class="pri" id="bInstall">Install</button><button class="sec" id="bLater">Not now</button></div>
+</div>
+
+<div class="bar" id="help">
+  <div><b>First time on this device?</b> Google needs your OK once:</div>
+  <ol>
+    <li>Tap <b>Start Smriti</b>. It opens in your browser.</li>
+    <li>Choose your Google account. If Google says it has not verified the app, tap <b>Advanced</b> → <b>Go to Smriti</b>.</li>
+    <li>Tap <b>Allow</b>. Then come back here and tap <b>Try again</b>.</li>
+  </ol>
+  <div class="row">
+    <button class="pri" id="bStart">Start Smriti</button>
+    <button class="sec" id="bRetry">Try again</button>
+  </div>
+</div>
+<script>
+  // The Smriti web app (Google Apps Script). Everyone uses this same link; each person gets their own private notebook.
+  var EXEC = 'https://script.google.com/macros/s/AKfycbxnC5r548EtJRw5Rf7cQFsqX51ysopq8bZyucBpwo3YzIvcft70TBhT59U3PiBVkREbyw/exec';
+  var frame = document.getElementById('app'), splash = document.getElementById('splash'), help = document.getElementById('help');
+  var seen = false, ready = false, tLoad = null, tLong = null, installEvt = null;
+
+  function open() {
+    seen = false; ready = false; help.style.display = 'none';
+    splash.style.display = 'grid'; splash.style.opacity = 1;
+    frame.src = EXEC + '?app=1&t=' + Date.now();
+    clearTimeout(tLong);
+    tLong = setTimeout(function () { if (!ready && !seen) help.style.display = 'block'; }, 25000);
+  }
+  // When the frame finishes loading but Smriti never said hello, it is Google's sign-in/permission page.
+  frame.addEventListener('load', function () {
+    clearTimeout(tLoad);
+    tLoad = setTimeout(function () { if (!seen && !ready) help.style.display = 'block'; }, 5000);
+  });
+  window.addEventListener('message', function (e) {
+    if (!e.data || !e.data.smriti) return;
+    if (e.data.smriti === 'loading') { seen = true; help.style.display = 'none'; }
+    if (e.data.smriti === 'ready') {
+      seen = ready = true; clearTimeout(tLoad); clearTimeout(tLong); help.style.display = 'none';
+      splash.style.opacity = 0; setTimeout(function () { splash.style.display = 'none'; }, 300);
+    }
+  });
+  document.getElementById('bStart').onclick = function () { window.open(EXEC, '_blank'); };
+  document.getElementById('bRetry').onclick = open;
+
+  // "Install Smriti" bar, when the browser offers it (Chrome / Edge, phone and laptop)
+  var bar = document.getElementById('installBar');
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); installEvt = e;
+    if (!sessionStorage.getItem('smriti-later')) bar.style.display = 'block';
+  });
+  document.getElementById('bInstall').onclick = function () {
+    bar.style.display = 'none';
+    if (installEvt) { installEvt.prompt(); installEvt = null; }
+  };
+  document.getElementById('bLater').onclick = function () { bar.style.display = 'none'; sessionStorage.setItem('smriti-later', '1'); };
+  window.addEventListener('appinstalled', function () { bar.style.display = 'none'; });
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  open();
+</script>
+</body>
+</html>
