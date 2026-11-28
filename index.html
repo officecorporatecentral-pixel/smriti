@@ -37,15 +37,13 @@
 </div>
 
 <div class="bar" id="help">
-  <div><b>First time on this device?</b> Google needs your OK once:</div>
+  <div><b>Tap Open Smriti to start.</b></div>
   <ol>
-    <li>Tap <b>Start Smriti</b>. It opens in your browser.</li>
-    <li>Choose your Google account. If Google says it has not verified the app, tap <b>Advanced</b> → <b>Go to Smriti</b>.</li>
-    <li>Tap <b>Allow</b>. Then come back here and tap <b>Try again</b>.</li>
+    <li>Want the Smriti icon? Tap <b>Install</b> first (or browser menu ⋮ → <b>Install app</b>).</li>
+    <li>The first time, choose your Google account and tap <b>Allow</b>. If Google says it has not verified the app, tap <b>Advanced</b> → <b>Go to Smriti</b>.</li>
   </ol>
   <div class="row">
-    <button class="pri" id="bStart">Start Smriti</button>
-    <button class="sec" id="bRetry">Try again</button>
+    <button class="pri" id="bStart">Open Smriti</button>
   </div>
 </div>
 <script>
@@ -53,18 +51,30 @@
   var EXEC = 'https://script.google.com/macros/s/AKfycbxnC5r548EtJRw5Rf7cQFsqX51ysopq8bZyucBpwo3YzIvcft70TBhT59U3PiBVkREbyw/exec';
   var frame = document.getElementById('app'), splash = document.getElementById('splash'), help = document.getElementById('help');
   var seen = false, ready = false, tLoad = null, tLong = null, installEvt = null;
+  var installed = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
 
+  // Open Smriti in this same window (works everywhere, including Google's sign-in and Allow screens).
+  function goDirect() {
+    try { localStorage.setItem('smriti-mode', 'direct'); } catch (e) { /* private mode */ }
+    location.href = EXEC;
+  }
+  // Smriti could not show inside the frame (phone browsers often block Google sign-in inside other sites).
+  function frameFailed() {
+    if (seen || ready) return;
+    if (installed) goDirect();          // the installed app just opens Smriti directly
+    else help.style.display = 'block';  // in a browser tab: let the person install first, then Open Smriti
+  }
   function open() {
     seen = false; ready = false; help.style.display = 'none';
     splash.style.display = 'grid'; splash.style.opacity = 1;
     frame.src = EXEC + '?app=1&t=' + Date.now();
     clearTimeout(tLong);
-    tLong = setTimeout(function () { if (!ready && !seen) help.style.display = 'block'; }, 25000);
+    tLong = setTimeout(frameFailed, 15000);
   }
   // When the frame finishes loading but Smriti never said hello, it is Google's sign-in/permission page.
   frame.addEventListener('load', function () {
     clearTimeout(tLoad);
-    tLoad = setTimeout(function () { if (!seen && !ready) help.style.display = 'block'; }, 5000);
+    tLoad = setTimeout(frameFailed, 7000);
   });
   window.addEventListener('message', function (e) {
     if (!e.data || !e.data.smriti) return;
@@ -74,8 +84,7 @@
       splash.style.opacity = 0; setTimeout(function () { splash.style.display = 'none'; }, 300);
     }
   });
-  document.getElementById('bStart').onclick = function () { window.open(EXEC, '_blank'); };
-  document.getElementById('bRetry').onclick = open;
+  document.getElementById('bStart').onclick = goDirect;
 
   // "Install Smriti" bar, when the browser offers it (Chrome / Edge, phone and laptop)
   var bar = document.getElementById('installBar');
@@ -91,7 +100,9 @@
   window.addEventListener('appinstalled', function () { bar.style.display = 'none'; });
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-  open();
+  // On this device the frame did not work before: go straight to Smriti (installed app only).
+  var mode = null; try { mode = localStorage.getItem('smriti-mode'); } catch (e) { /* private mode */ }
+  if (installed && mode === 'direct') location.replace(EXEC); else open();
 </script>
 </body>
 </html>
